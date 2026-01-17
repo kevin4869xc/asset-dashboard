@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %} {% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg border-0 rounded-lg">
+            <div class="card-header bg-success text-white text-center py-3">
+                <h3 class="font-weight-light my-2">註冊新帳號</h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {{ form|crispy }}
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button class="btn btn-success btn-lg" type="submit">確認註冊</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center py-3 bg-light">
+                <div class="small">
+                    已經有帳號了？ <a href="{% url 'login' %}" class="text-success fw-bold">前往登入</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

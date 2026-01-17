@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="text-gray-800">資產戰情室</h2>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="/add/" class="btn btn-primary shadow-sm">
+            <i class="fas fa-plus me-1"></i> 記一筆
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-6 col-md-6 mb-4">
+        <div class="card h-100 py-2 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            目前總資產 (TWD)</div>
+                        <div class="h2 mb-0 font-weight-bold text-gray-800">NT$ {{ total_net_worth }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6 col-md-6 mb-4">
+        <div class="card h-100 py-2 border-start border-4 {% if total_pl >= 0 %}border-success{% else %}border-danger{% endif %}">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold {% if total_pl >= 0 %}text-success{% else %}text-danger{% endif %} text-uppercase mb-1">
+                            總損益 (報酬率)</div>
+                        <div class="h2 mb-0 font-weight-bold text-gray-800">
+                            {{ total_pl }} 
+                            <small class="{% if total_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                ({{ total_pl_percentage }}%)
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chart-area fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-white">
+                <h6 class="m-0 font-weight-bold text-primary">資產成長走勢</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" style="height: 300px; width: 100%;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header py-3 bg-white">
+                <h6 class="m-0 font-weight-bold text-primary">投資組合配置</h6>
+            </div>
+            <div class="card-body">
+                <div style="height: 300px;">
+                    <canvas id="assetChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header py-3 bg-white">
+        <h6 class="m-0 font-weight-bold text-primary">持股明細</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                <thead class="table-light">
+                    <tr>
+                        <th>代號</th>
+                        <th>股數</th>
+                        <th>現價 (原幣)</th>
+                        <th>台幣市值</th>
+                        <th>損益試算</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in portfolio %}
+                    <tr>
+                        <td class="align-middle">
+                            <span class="fw-bold text-primary">{{ item.symbol }}</span>
+                            <span class="badge bg-secondary ms-1">{{ item.type }}</span>
+                        </td>
+                        <td class="align-middle">{{ item.quantity }}</td>
+                        <td class="align-middle">{{ item.current_price }}</td>
+                        <td class="align-middle fw-bold">NT$ {{ item.market_value_twd }}</td>
+                        <td class="align-middle">
+                            {% if item.unrealized_pl >= 0 %}
+                                <span class="text-success fw-bold">+{{ item.unrealized_pl }}</span>
+                            {% else %}
+                                <span class="text-danger fw-bold">{{ item.unrealized_pl }}</span>
+                            {% endif %}
+                            <br>
+                            <small class="{% if item.unrealized_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                ({{ item.pl_percentage }}%)
+                            </small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === 設定圓餅圖 ===
+    const ctxPie = document.getElementById('assetChart');
+    new Chart(ctxPie, {
+        type: 'doughnut', 
+        data: {
+            labels: [{% for item in portfolio %} "{{ item.symbol }}", {% endfor %}],
+            datasets: [{
+                data: [{% for item in portfolio %} {{ item.market_value_twd }}, {% endfor %}],
+                backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // === 設定走勢圖 ===
+    const ctxTrend = document.getElementById('trendChart');
+    new Chart(ctxTrend, {
+        type: 'line', 
+        data: {
+            labels: {{ history_dates|safe }}, 
+            datasets: [{
+                label: '總資產 (TWD)',
+                data: {{ history_values|safe }}, 
+                borderColor: '#4e73df',
+                backgroundColor: 'rgba(78, 115, 223, 0.05)',
+                borderWidth: 3,
+                pointRadius: 3,
+                pointBackgroundColor: '#4e73df',
+                tension: 0.3, 
+                fill: true
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: false, grid: { borderDash: [2] } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+</script>
+{% endblock %}
