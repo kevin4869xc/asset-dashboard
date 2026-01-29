@@ -1,52 +1,250 @@
 {% extends 'base.html' %}
+{% load humanize %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-md-8">
-        <h2 class="text-gray-800">資產戰情室</h2>
+<style>
+    /* 卡片基礎樣式 */
+    .card-rounded { border-radius: 20px; border: none; }
+    
+    /* 顏色定義 */
+    .bg-gradient-purple {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    .bg-soft-blue { background-color: #e3f2fd; color: #1e88e5; }
+    .bg-soft-red { background-color: #ffebee; color: #c62828; }
+    .bg-soft-green { background-color: #e8f5e9; color: #2e7d32; }
+    .bg-soft-yellow { background-color: #fff8e1; color: #f57f17; }
+    
+    /* 進度條特效 */
+    .progress-round { border-radius: 10px; height: 25px; background-color: rgba(255,255,255,0.3); }
+    .progress-bar-glow { background-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.7); }
+    
+    /* 表格優化 */
+    .table-hover tbody tr:hover { background-color: #f8f9fc; }
+    
+    /* ✨ [刪除按鈕] 紅色圓形樣式 ✨ */
+    .btn-delete {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: #ffebee; /* 淡紅色背景 */
+        color: #e53935; /* 紅色圖示 */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    .btn-delete:hover {
+        background-color: #e53935; 
+        color: white;
+        transform: scale(1.1);
+        box-shadow: 0 2px 5px rgba(229, 57, 53, 0.4);
+    }
+
+    /* ✨ [編輯按鈕] 綠色圓形樣式 ✨ */
+    .btn-edit {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: #e8f5e9; /* 淡綠色背景 */
+        color: #2e7d32; /* 綠色圖示 */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        margin-right: 8px; /* 與刪除按鈕保持距離 */
+    }
+    .btn-edit:hover {
+        background-color: #2e7d32;
+        color: white;
+        transform: scale(1.1);
+        box-shadow: 0 2px 5px rgba(46, 125, 50, 0.4);
+    }
+</style>
+
+<div class="row mb-4 align-items-center">
+    <div class="col-6">
+        <h3 class="text-gray-800 fw-bold m-0">總覽</h3>
     </div>
-    <div class="col-md-4 text-end">
-        <a href="/add/" class="btn btn-primary shadow-sm">
-            <i class="fas fa-plus me-1"></i> 記一筆
+    <div class="col-6 text-end">
+        <a href="{% url 'add_record' %}" class="btn btn-warning shadow-sm rounded-pill px-4 me-2 text-dark fw-bold">
+            <i class="fas fa-coins me-1"></i> 記一筆
+        </a>
+        <a href="{% url 'add_general_asset' %}" class="btn btn-primary shadow-sm rounded-pill px-4">
+            <i class="fas fa-plus me-1"></i> 資產/股票
         </a>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-xl-6 col-md-6 mb-4">
-        <div class="card h-100 py-2 border-start border-4 border-primary">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                            目前總資產 (TWD)</div>
-                        <div class="h2 mb-0 font-weight-bold text-gray-800">NT$ {{ total_net_worth }}</div>
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-rounded shadow-sm border-0" 
+             style="background: linear-gradient(to right, #ffffff, #f8f9fa);">
+            <div class="card-body p-3 d-flex justify-content-between align-items-center">
+                
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        {% if user.subscription.plan_name == 'PRO' and user.subscription.is_valid %}
+                            <div class="rounded-circle bg-warning d-flex align-items-center justify-content-center text-white" 
+                                 style="width: 50px; height: 50px; box-shadow: 0 4px 6px rgba(255, 193, 7, 0.4);">
+                                <i class="fas fa-crown fa-lg"></i>
+                            </div>
+                        {% else %}
+                            <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-user fa-lg"></i>
+                            </div>
+                        {% endif %}
                     </div>
-                    <div class="col-auto">
-                        <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">
+                            早安，{{ user.username }} 
+                        </h5>
+                        <small class="text-muted">
+                            目前方案：
+                            {% if user.subscription.plan_name == 'PRO' and user.subscription.is_valid %}
+                                <span class="badge bg-warning text-dark border border-warning">
+                                    <i class="fas fa-star me-1"></i>PRO 專業版
+                                </span>
+                            {% else %}
+                                <span class="badge bg-light text-secondary border">
+                                    免費版
+                                </span>
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+
+                <div class="text-end">
+                    {% if user.subscription.plan_name == 'PRO' and user.subscription.is_valid %}
+                        <div class="text-muted small">VIP 有效期限至</div>
+                        <div class="fw-bold text-primary">
+                            {{ user.subscription.end_date|date:"Y年 m月 d日" }}
+                        </div>
+                    {% else %}
+                        <div class="text-muted small mb-1">解鎖自動抓價與進階圖表</div>
+                        <button class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#upgradeModal">
+                            <i class="fas fa-arrow-up me-1"></i> 升級 PRO
+                        </button>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-rounded bg-gradient-purple shadow">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold"><i class="fas fa-plane-departure me-2"></i>財富自由進度</h5>
+                    <i class="fas fa-cog opacity-50"></i>
+                </div>
+                
+                <div class="progress progress-round mb-3">
+                    <div class="progress-bar progress-bar-glow text-primary fw-bold" role="progressbar" 
+                         style="width: {{ progress_pct }}%;" aria-valuenow="{{ progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+                        {{ progress_pct }}%
+                    </div>
+                </div>
+
+                <div class="row text-center mt-3">
+                    <div class="col-4 border-end border-white-50">
+                        <div class="small opacity-75">目前淨值</div>
+                        <div class="h5 fw-bold mb-0">NT$ {{ net_worth|floatformat:0|intcomma }}</div>
+                    </div>
+                    <div class="col-4 border-end border-white-50 text-warning">
+                        <div class="small opacity-75 text-white">距離目標</div>
+                        <div class="h5 fw-bold mb-0 text-warning">NT$ {{ remaining_goal|floatformat:0|intcomma }}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small opacity-75">財富自由目標</div>
+                        <div class="h5 fw-bold mb-0">
+                            NT$ {{ wealth_goal|floatformat:0|intcomma }}
+                            <a href="#" class="text-white ms-2" data-bs-toggle="modal" data-bs-target="#goalModal" style="opacity: 0.8;" title="修改目標">
+                                <i class="fas fa-pen small"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-4 mb-md-0">
+        <div class="card card-rounded shadow h-100 bg-soft-blue">
+            <div class="card-body p-4">
+                <div class="text-uppercase small fw-bold mb-1"><i class="fas fa-wallet me-1"></i> 總資產淨值</div>
+                
+                <div class="d-flex align-items-baseline flex-wrap">
+                    <div class="display-6 fw-bold text-dark mb-1 me-3">NT$ {{ net_worth|floatformat:0|intcomma }}</div>
+                    
+                    <div class="mb-4">
+                        {% if day_change > 0 %}
+                            <span class="badge bg-success bg-opacity-25 text-success border border-success fw-bold p-2">
+                                <i class="fas fa-arrow-up me-1"></i>+{{ day_change|floatformat:0|intcomma }} ({{ day_change_pct|floatformat:2 }}%)
+                            </span>
+                        {% elif day_change < 0 %}
+                            <span class="badge bg-danger bg-opacity-25 text-danger border border-danger fw-bold p-2">
+                                <i class="fas fa-arrow-down me-1"></i>{{ day_change|floatformat:0|intcomma }} ({{ day_change_pct|floatformat:2 }}%)
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary fw-bold p-2">
+                                <i class="fas fa-minus me-1"></i> 持平
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded-3 shadow-sm mb-2">
+                    <div>
+                        <div class="small text-muted">總資產 (Assets)</div>
+                        <div class="h5 fw-bold text-success mb-0">
+                            <i class="fas fa-arrow-up me-1"></i>NT$ {{ total_assets|floatformat:0|intcomma }}
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted">總負債 (Liabilities)</div>
+                        <div class="h5 fw-bold text-danger mb-0">
+                            <i class="fas fa-arrow-down me-1"></i>NT$ {{ total_liabilities_amount|floatformat:0|intcomma }}
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-xl-6 col-md-6 mb-4">
-        <div class="card h-100 py-2 border-start border-4 {% if total_pl >= 0 %}border-success{% else %}border-danger{% endif %}">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold {% if total_pl >= 0 %}text-success{% else %}text-danger{% endif %} text-uppercase mb-1">
-                            總損益 (報酬率)</div>
-                        <div class="h2 mb-0 font-weight-bold text-gray-800">
-                            {{ total_pl }} 
-                            <small class="{% if total_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                ({{ total_pl_percentage }}%)
-                            </small>
+    <div class="col-md-6">
+        <div class="card card-rounded shadow h-100">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="m-0 fw-bold text-primary"><i class="fas fa-chart-pie me-2"></i>Top 5 投資佔比</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for asset in top_5_assets %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-4 py-3 border-0">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-light text-dark me-3 rounded-pill">{{ forloop.counter }}</span>
+                            <div>
+                                <div class="fw-bold text-gray-800">{{ asset.name }}</div>
+                                <div class="small text-muted">{{ asset.type }}</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-primary">{{ asset.weight }}%</div>
+                            <div class="small text-muted">NT$ {{ asset.value|floatformat:0|intcomma }}</div>
                         </div>
                     </div>
-                    <div class="col-auto">
-                        <i class="fas fa-chart-area fa-2x text-gray-300"></i>
-                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">尚未建立足夠的資產資料</div>
+                    {% endfor %}
                 </div>
             </div>
         </div>
@@ -55,20 +253,24 @@
 
 <div class="row">
     <div class="col-lg-8">
-        <div class="card mb-4">
-            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-white">
-                <h6 class="m-0 font-weight-bold text-primary">資產成長走勢</h6>
+        <div class="card card-rounded shadow mb-4">
+            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold text-primary">淨資產成長走勢</h6>
+                
+                <a href="{% url 'asset_history' %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    查看詳細 <i class="fas fa-chevron-right small ms-1"></i>
+                </a>
             </div>
             <div class="card-body">
                 <canvas id="trendChart" style="height: 300px; width: 100%;"></canvas>
             </div>
         </div>
     </div>
-
+    
     <div class="col-lg-4">
-        <div class="card mb-4">
-            <div class="card-header py-3 bg-white">
-                <h6 class="m-0 font-weight-bold text-primary">投資組合配置</h6>
+        <div class="card card-rounded shadow mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="m-0 fw-bold text-primary">資產類別分佈</h6>
             </div>
             <div class="card-body">
                 <div style="height: 300px;">
@@ -79,96 +281,400 @@
     </div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-header py-3 bg-white">
-        <h6 class="m-0 font-weight-bold text-primary">持股明細</h6>
+<div class="card card-rounded shadow mb-4">
+    <div class="card-header py-3 bg-white border-0 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold text-primary">資產與帳務明細</h6>
     </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover" width="100%" cellspacing="0">
-                <thead class="table-light">
-                    <tr>
-                        <th>代號</th>
-                        <th>股數</th>
-                        <th>現價 (原幣)</th>
-                        <th>台幣市值</th>
-                        <th>損益試算</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in portfolio %}
-                    <tr>
-                        <td class="align-middle">
-                            <span class="fw-bold text-primary">{{ item.symbol }}</span>
-                            <span class="badge bg-secondary ms-1">{{ item.type }}</span>
-                        </td>
-                        <td class="align-middle">{{ item.quantity }}</td>
-                        <td class="align-middle">{{ item.current_price }}</td>
-                        <td class="align-middle fw-bold">NT$ {{ item.market_value_twd }}</td>
-                        <td class="align-middle">
-                            {% if item.unrealized_pl >= 0 %}
-                                <span class="text-success fw-bold">+{{ item.unrealized_pl }}</span>
-                            {% else %}
-                                <span class="text-danger fw-bold">{{ item.unrealized_pl }}</span>
-                            {% endif %}
-                            <br>
-                            <small class="{% if item.unrealized_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                ({{ item.pl_percentage }}%)
-                            </small>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    
+    <div class="px-3 pt-2">
+        <div class="alert alert-warning border-0 small d-flex align-items-center" role="alert" style="background-color: #fff8e1; color: #856404;">
+            <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+            <div>
+                <strong>管理提示：</strong><br>
+                股票請點選 <b>[股票交易明細]</b> 管理；日常收支請至 <b>[帳務流水帳]</b> 查看。
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body pt-0">
+        
+        <ul class="nav nav-tabs mb-3" id="myTab" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button">股票總覽</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="asset-tab" data-bs-toggle="tab" data-bs-target="#asset" type="button">現金/房產</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link text-danger" id="liability-tab" data-bs-toggle="tab" data-bs-target="#liability" type="button">負債</button>
+            </li>
+            
+            <li class="nav-item">
+                <button class="nav-link text-dark fw-bold" id="record-tab" data-bs-toggle="tab" data-bs-target="#record" type="button">
+                    <i class="fas fa-book me-1"></i> 帳務流水帳
+                </button>
+            </li>
+
+            <li class="nav-item ms-auto">
+                <button class="nav-link bg-light text-dark border-bottom-0 fw-bold" id="history-tab" data-bs-toggle="tab" data-bs-target="#history" type="button">
+                    <i class="fas fa-list-ul me-1"></i> 股票交易明細
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            
+            <div class="tab-pane fade show active" id="stock">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>名稱</th>
+                                <th class="text-end">股數</th>
+                                <th class="text-end">現價</th>
+                                <th class="text-end">市值</th>
+                                <th class="text-end">成本</th>
+                                <th class="text-end">損益</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in portfolio_stocks %}
+                            <tr>
+                                <td class="fw-bold">{{ item.name }}</td>
+                                
+                                <td class="text-end text-muted font-monospace">
+                                    {{ item.qty|floatformat:0|intcomma }}
+                                </td>
+                                
+                                <td class="text-end text-muted font-monospace">
+                                    {{ item.current_price|floatformat:2 }}
+                                </td>
+
+                                <td class="text-end fw-bold text-primary">NT$ {{ item.value|floatformat:0|intcomma }}</td>
+                                <td class="text-end text-muted small">NT$ {{ item.cost|floatformat:0|intcomma }}</td>
+                                <td class="text-end fw-bold {% if item.pl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ item.pl|floatformat:0|intcomma }}<br>
+                                    <span class="small">({{ item.pl_pct }}%)</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center py-3 text-muted">無股票資料</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="asset">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead><tr><th>名稱</th><th>類別</th><th class="text-end">價值</th><th class="text-center" width="120">操作</th></tr></thead>
+                        <tbody>
+                            {% for item in general_assets %}
+                            <tr>
+                                <td class="fw-bold">
+                                    {{ item.name }}
+                                    {% if item.asset_type == 'ESTATE' %}
+                                        <br><span class="small text-muted">{{ item.get_location_display }} / {{ item.area }}坪</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge bg-secondary">{{ item.get_asset_type_display }}</span></td>
+                                <td class="text-end">NT$ {{ item.amount|floatformat:0|intcomma }}</td>
+                                <td class="text-center">
+                                    <a href="{% url 'edit_general_asset' item.id %}" class="btn-edit" title="編輯">
+                                        <i class="fas fa-pen"></i>
+                                    </a>
+                                    <a href="{% url 'delete_general_asset' item.id %}" class="btn-delete" title="刪除" onclick="return confirm('確定要刪除這筆資產嗎？');">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-3 text-muted">無資產資料</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="liability">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead><tr><th>名稱</th><th class="text-end">剩餘金額</th><th class="text-end">利率</th><th class="text-center" width="120">操作</th></tr></thead>
+                        <tbody>
+                            {% for item in liabilities %}
+                            <tr>
+                                <td class="fw-bold">{{ item.name }}</td>
+                                <td class="text-end text-danger">NT$ {{ item.amount|floatformat:0|intcomma }}</td>
+                                <td class="text-end">{{ item.interest_rate }}%</td>
+                                <td class="text-center">
+                                    <a href="{% url 'edit_liability' item.id %}" class="btn-edit" title="編輯">
+                                        <i class="fas fa-pen"></i>
+                                    </a>
+                                    <a href="{% url 'delete_liability' item.id %}" class="btn-delete" title="刪除" onclick="return confirm('確定要刪除這筆負債嗎？');">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-3 text-muted">無負債資料</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="record">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>日期</th>
+                                <th>類別</th>
+                                <th>項目/備註</th>
+                                <th>帳戶變動</th>
+                                <th class="text-end">金額</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rec in recent_records %}
+                            <tr>
+                                <td class="text-muted small">{{ rec.date|date:"m/d" }}</td>
+                                <td>
+                                    {% if rec.record_type == 'EXPENSE' %}
+                                        <span class="badge bg-soft-red text-danger">支出</span>
+                                    {% elif rec.record_type == 'INCOME' %}
+                                        <span class="badge bg-soft-green text-success">收入</span>
+                                    {% else %}
+                                        <span class="badge bg-soft-blue text-primary">轉帳</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if rec.record_type == 'TRANSFER' %}
+                                        <span class="fw-bold text-dark">轉帳</span>
+                                    {% else %}
+                                        <span class="fw-bold">{{ rec.category.name }}</span>
+                                        {% if rec.sub_category %}
+                                            <span class="text-muted small">({{ rec.sub_category }})</span>
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if rec.note %}
+                                        <div class="text-muted small"><i class="fas fa-comment-dots me-1"></i>{{ rec.note }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="small">
+                                    {% if rec.record_type == 'EXPENSE' %}
+                                        <span class="text-danger">{{ rec.out_asset.name }} <i class="fas fa-arrow-right"></i> 消費</span>
+                                    {% elif rec.record_type == 'INCOME' %}
+                                        <span class="text-success">來源 <i class="fas fa-arrow-right"></i> {{ rec.in_asset.name }}</span>
+                                    {% else %}
+                                        {{ rec.out_asset.name }} <i class="fas fa-arrow-right text-primary"></i> {{ rec.in_asset.name }}
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold {% if rec.record_type == 'EXPENSE' %}text-danger{% elif rec.record_type == 'INCOME' %}text-success{% endif %}">
+                                    NT$ {{ rec.amount|intcomma }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center py-3 text-muted">目前沒有記帳資料，快去「記一筆」吧！</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="history">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle table-sm">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>日期</th>
+                                <th>代號 / 備註</th>
+                                <th>動作</th>
+                                <th class="text-end">股數</th>
+                                <th class="text-end">價格</th>
+                                <th class="text-center" width="120">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in transactions %}
+                            <tr>
+                                <td class="small">{{ tx.date|date:"Y/m/d" }}</td>
+                                <td>
+                                    <span class="fw-bold">{{ tx.symbol }}</span>
+                                    {% if tx.note %}
+                                        <span class="badge bg-light text-secondary border ms-1 small">{{ tx.note }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if tx.action == 'BUY' %}
+                                        <span class="badge bg-soft-blue text-primary">買入</span>
+                                    {% else %}
+                                        <span class="badge bg-soft-red text-danger">賣出</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">{{ tx.quantity|floatformat:0 }}</td>
+                                <td class="text-end">{{ tx.price|floatformat:2 }}</td>
+                                <td class="text-center">
+                                    <a href="{% url 'edit_transaction' tx.id %}" class="btn-edit" title="編輯">
+                                        <i class="fas fa-pen"></i>
+                                    </a>
+                                    <a href="{% url 'delete_transaction' tx.id %}" class="btn-delete" title="刪除" onclick="return confirm('確定要刪除這筆交易紀錄嗎？');">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center py-3 text-muted">目前沒有交易紀錄</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
 
+<div class="modal fade" id="goalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem;">
+            <div class="modal-header bg-primary text-white" style="border-radius: 1rem 1rem 0 0;">
+                <h5 class="modal-title fw-bold"><i class="fas fa-bullseye me-2"></i>設定財富自由目標</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'update_wealth_goal' %}" method="POST">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label text-muted fw-bold">您的目標金額 (NT$)</label>
+                        <input type="number" name="wealth_goal" class="form-control form-control-lg fw-bold text-primary" value="{{ wealth_goal|floatformat:0 }}" required>
+                        <div class="form-text">設定一個讓您感到安心的數字，系統會自動計算達成率。</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">儲存設定</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="upgradeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem;">
+            <div class="modal-header bg-warning text-dark border-0" style="border-radius: 1rem 1rem 0 0;">
+                <h5 class="modal-title fw-bold"><i class="fas fa-crown me-2"></i>升級 PRO 會員</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <i class="fas fa-rocket fa-4x text-warning mb-3"></i>
+                <h4 class="fw-bold mb-2">解鎖強大功能</h4>
+                <p class="text-muted">升級後您將享有：</p>
+                <ul class="list-group list-group-flush text-start mb-4">
+                    <li class="list-group-item"><i class="fas fa-check text-success me-2"></i> 台股/美股 自動更新現價</li>
+                    <li class="list-group-item"><i class="fas fa-check text-success me-2"></i> 淨資產歷史走勢圖</li>
+                    <li class="list-group-item"><i class="fas fa-check text-success me-2"></i> 支援多幣別匯率換算</li>
+                </ul>
+                <div class="alert alert-info small">
+                    目前為早鳥測試階段，請聯繫管理員 (Kevin) 進行人工開通。
+                </div>
+            </div>
+            <div class="modal-footer border-0 justify-content-center pb-4">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">稍後再說</button>
+                <a href="#" class="btn btn-primary rounded-pill px-4" onclick="alert('請聯繫 Kevin 匯款開通！')">聯絡管理員</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // === 設定圓餅圖 ===
+    // 圓餅圖
     const ctxPie = document.getElementById('assetChart');
     new Chart(ctxPie, {
         type: 'doughnut', 
         data: {
-            labels: [{% for item in portfolio %} "{{ item.symbol }}", {% endfor %}],
+            labels: {{ chart_labels|safe }}, 
             datasets: [{
-                data: [{% for item in portfolio %} {{ item.market_value_twd }}, {% endfor %}],
+                data: {{ chart_data|safe }}, 
                 backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'],
-                borderWidth: 1
+                borderWidth: 0,
+                hoverOffset: 10
             }]
         },
         options: {
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom' } }
-        }
-    });
-
-    // === 設定走勢圖 ===
-    const ctxTrend = document.getElementById('trendChart');
-    new Chart(ctxTrend, {
-        type: 'line', 
-        data: {
-            labels: {{ history_dates|safe }}, 
-            datasets: [{
-                label: '總資產 (TWD)',
-                data: {{ history_values|safe }}, 
-                borderColor: '#4e73df',
-                backgroundColor: 'rgba(78, 115, 223, 0.05)',
-                borderWidth: 3,
-                pointRadius: 3,
-                pointBackgroundColor: '#4e73df',
-                tension: 0.3, 
-                fill: true
-            }]
-        },
-        options: {
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: false, grid: { borderDash: [2] } },
-                x: { grid: { display: false } }
+            cutout: '70%', 
+            plugins: { 
+                legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': NT$ ' + context.parsed.toLocaleString('zh-TW', {maximumFractionDigits: 0});
+                        }
+                    }
+                }
             }
         }
     });
+
+    // 趨勢圖 (Line Chart)
+    const ctxTrend = document.getElementById('trendChart');
+    if (ctxTrend) {
+        var gradient = ctxTrend.getContext("2d").createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(78, 115, 223, 0.2)');
+        gradient.addColorStop(1, 'rgba(78, 115, 223, 0)');
+
+        new Chart(ctxTrend, {
+            type: 'line', 
+            data: {
+                labels: {{ history_dates|safe }}, 
+                datasets: [{
+                    label: '淨資產',
+                    data: {{ history_values|safe }}, 
+                    borderColor: '#4e73df',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#4e73df',
+                    pointHoverRadius: 6,
+                    tension: 0.4, 
+                    fill: true
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        titleColor: '#000',
+                        bodyColor: '#000',
+                        borderColor: '#e3e6f0',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(context) {
+                                return '淨資產: NT$ ' + context.parsed.y.toLocaleString('zh-TW', {maximumFractionDigits: 0});
+                            }
+                        }
+                    }
+                },
+                scales: { 
+                    x: { grid: { display: false } },
+                    y: {
+                        grid: { borderDash: [2, 4], color: "#eaecf4" },
+                        ticks: {
+                            callback: function(value) { return 'NT$ ' + value.toLocaleString('zh-TW', {maximumFractionDigits: 0}); }
+                        }
+                    }
+                }
+            }
+        });
+    }
 </script>
 {% endblock %}

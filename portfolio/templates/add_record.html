@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-lg border-0 mt-4" style="border-radius: 1rem;">
+            <div class="card-header text-center py-3 bg-warning text-dark fw-bold" style="border-radius: 1rem 1rem 0 0;">
+                <h4 class="mb-0"><i class="fas fa-edit me-2"></i>記一筆</h4>
+            </div>
+            
+            <div class="card-body p-4">
+                <ul class="nav nav-pills nav-fill mb-4" id="recordTabs">
+                    <li class="nav-item">
+                        <button class="nav-link active bg-danger text-white" onclick="setRecordType('EXPENSE', this)">支出</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link text-success" onclick="setRecordType('INCOME', this)">收入</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link text-primary" onclick="setRecordType('TRANSFER', this)">轉帳</button>
+                    </li>
+                </ul>
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <input type="hidden" name="record_type" id="id_record_type" value="EXPENSE">
+
+                    <div class="row mb-3">
+                        <div class="col-6">{{ form.date|as_crispy_field }}</div>
+                        <div class="col-6">{{ form.amount|as_crispy_field }}</div>
+                    </div>
+
+                    <div id="category-section">
+                        <div class="row">
+                            <div class="col-6">{{ form.category|as_crispy_field }}</div>
+                            <div class="col-6">{{ form.sub_category|as_crispy_field }}</div>
+                        </div>
+                    </div>
+
+                    <div id="asset-section" class="p-3 bg-light rounded mb-3">
+                        <div id="div_out_asset">
+                            <label class="form-label fw-bold text-danger">從哪個帳戶扣款？</label>
+                            {{ form.out_asset }}
+                        </div>
+                        
+                        <div id="div_in_asset" style="display:none;">
+                            <label class="form-label fw-bold text-success">存入哪個帳戶？</label>
+                            {{ form.in_asset }}
+                        </div>
+
+                        <div id="div_transfer_arrow" class="text-center my-2 text-muted" style="display:none;">
+                            <i class="fas fa-arrow-down fa-2x"></i>
+                        </div>
+                    </div>
+
+                    {{ form.note|as_crispy_field }}
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-warning btn-lg rounded-pill fw-bold text-dark">
+                            <i class="fas fa-check me-1"></i> 儲存紀錄
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-center py-3 border-0 bg-white" style="border-radius: 0 0 1rem 1rem;">
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">回到戰情室</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setRecordType(type, btn) {
+        // 1. 更新隱藏欄位
+        document.getElementById('id_record_type').value = type;
+        
+        // 2. 更新 Tabs 樣式
+        document.querySelectorAll('#recordTabs .nav-link').forEach(b => {
+            b.classList.remove('active', 'bg-danger', 'bg-success', 'bg-primary', 'text-white');
+            if(b === btn) {
+                b.classList.add('active', 'text-white');
+                if(type === 'EXPENSE') b.classList.add('bg-danger');
+                if(type === 'INCOME') b.classList.add('bg-success');
+                if(type === 'TRANSFER') b.classList.add('bg-primary');
+            } else {
+                // 還原未選中顏色
+                if(b.textContent === '支出') b.classList.add('text-danger');
+                if(b.textContent === '收入') b.classList.add('text-success');
+                if(b.textContent === '轉帳') b.classList.add('text-primary');
+            }
+        });
+
+        // 3. 控制欄位顯示
+        const divCategory = document.getElementById('category-section');
+        const divOut = document.getElementById('div_out_asset');
+        const divIn = document.getElementById('div_in_asset');
+        const divArrow = document.getElementById('div_transfer_arrow');
+
+        if (type === 'EXPENSE') {
+            divCategory.style.display = 'block';
+            divOut.style.display = 'block';
+            divIn.style.display = 'none';
+            divArrow.style.display = 'none';
+            divOut.querySelector('label').innerText = "從哪個帳戶扣款？";
+        } else if (type === 'INCOME') {
+            divCategory.style.display = 'block';
+            divOut.style.display = 'none';
+            divIn.style.display = 'block';
+            divArrow.style.display = 'none';
+            divIn.querySelector('label').innerText = "存入哪個帳戶？";
+        } else { // TRANSFER
+            divCategory.style.display = 'none'; // 轉帳通常不需分類
+            divOut.style.display = 'block';
+            divIn.style.display = 'block';
+            divArrow.style.display = 'block';
+            divOut.querySelector('label').innerText = "轉出帳戶";
+            divIn.querySelector('label').innerText = "轉入帳戶";
+        }
+    }
+    
+    // 初始化
+    document.addEventListener("DOMContentLoaded", function() {
+        setRecordType('EXPENSE', document.querySelector('#recordTabs button'));
+    });
+</script>
+{% endblock %}

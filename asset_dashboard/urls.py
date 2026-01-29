@@ -1,14 +1,11 @@
+# C:\Users\kevin\asset_dashboard\asset_dashboard\urls.py
+
 from django.contrib import admin
-from django.urls import path, include # <--- 記得加入 include
-from portfolio import views 
+from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    
-    # 讓 Django 幫我們處理登入登出
-    path('accounts/', include('django.contrib.auth.urls')), 
-    path('signup/', views.signup, name='signup'),
-    path('add/', views.add_transaction, name='add_transaction'),
-    path('api/get_price/', views.get_stock_price, name='get_price'),
-    path('', views.dashboard, name='dashboard'), 
+    path('accounts/', include('django.contrib.auth.urls')),
+    # 關鍵：把所有功能轉發給 portfolio 資料夾裡的 urls.py
+    path('', include('portfolio.urls')), 
 ]

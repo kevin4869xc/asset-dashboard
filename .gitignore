@@ -1,7 +1,16 @@
-# .gitignore
-venv/
-__pycache__/
-*.pyc
+# 1. 安全性：絕對不要上傳資料庫！(裡面有您的財務隱私)
 db.sqlite3
-.DS_Store
+
+# 2. 系統垃圾：不要上傳 Python 編譯檔
+__pycache__/
+*.py[cod]
+
+# 3. 環境設定：不要上傳虛擬環境 (雲端主機會自己建)
+venv/
+env/
+
+# 4. 靜態檔案：這是 collectstatic 產生的，不用上傳
 staticfiles/
+
+# 5. IDE 設定檔 (VS Code)
+.vscode/

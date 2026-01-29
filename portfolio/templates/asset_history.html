@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block content %}
+<style>
+    /* 1. 頂部米色卡片 (模仿截圖) */
+    .header-card {
+        background-color: #fff9e6; /* 米黃色背景 */
+        border-radius: 0 0 20px 20px; /* 下方圓角 */
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    
+    /* 2. 日期區間文字 */
+    .date-range {
+        color: #2a5298; /* 藍色文字 */
+        font-weight: bold;
+        font-size: 1.1rem;
+    }
+    
+    /* 3. 漲跌顏色 (台灣股市：紅漲綠跌) */
+    .text-up { color: #e53935 !important; }
+    .text-down { color: #2e7d32 !important; }
+    
+    /* 4. 列表樣式 */
+    .history-list .list-group-item {
+        border: none;
+        border-bottom: 1px solid #eee;
+        padding: 15px 20px;
+    }
+    .history-list .list-group-item:last-child {
+        border-bottom: none;
+    }
+    
+    /* 5. 箭頭圖示 */
+    .arrow-icon { font-size: 0.8rem; margin-right: 2px; }
+</style>
+
+<div class="container-fluid px-0"> <div class="header-card">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <a href="{% url 'dashboard' %}" class="text-secondary text-decoration-none">
+                <i class="fas fa-times fs-4"></i> 關閉
+            </a>
+            <h5 class="fw-bold mb-0">資產歷程</h5>
+            <span class="text-primary small fw-bold">新增記錄點</span>
+        </div>
+
+        <div class="row text-center mt-4">
+            <div class="col-6 border-end">
+                <div class="text-muted small mb-1">日期區間</div>
+                <div class="date-range">{{ start_date|date:"Y/m/d" }}</div>
+                <div class="date-range">{{ end_date|date:"Y/m/d" }}</div>
+            </div>
+            
+            <div class="col-6">
+                <div class="text-muted small mb-1">淨資產成長</div>
+                <div class="h3 fw-bold mb-0 {% if total_growth >= 0 %}text-up{% else %}text-down{% endif %}">
+                    {{ total_growth|intcomma }}
+                </div>
+                <div class="small fw-bold {% if total_growth >= 0 %}text-up{% else %}text-down{% endif %}">
+                    {{ total_growth_pct }}%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white">
+        <ul class="list-group history-list list-group-flush">
+            {% for item in daily_changes %}
+            <li class="list-group-item">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div class="fw-bold fs-5 text-dark">
+                        {{ item.date|date:"Y/m/d" }}
+                    </div>
+                    <div class="fw-bold fs-5 text-dark">
+                        {{ item.amount|intcomma }}
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="small {% if item.diff >= 0 %}text-up{% else %}text-down{% endif %}">
+                        <span class="text-muted me-1">與前期資產比較</span>
+                        {% if item.diff > 0 %}
+                            <i class="fas fa-arrow-up arrow-icon"></i>{{ item.diff|intcomma }}
+                        {% elif item.diff < 0 %}
+                            <i class="fas fa-arrow-down arrow-icon"></i>{{ item.diff|stringformat:"d"|slice:"1:"|intcomma }} {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                    
+                    <div class="small fw-bold {% if item.diff >= 0 %}text-up{% else %}text-down{% endif %}">
+                        成長率 {{ item.pct }}%
+                    </div>
+                </div>
+            </li>
+            {% empty %}
+            <li class="list-group-item text-center text-muted py-5">
+                <i class="fas fa-history fa-3x mb-3 text-light"></i><br>
+                目前還沒有足夠的歷史資料<br>
+                <small>請每天登入，系統將自動記錄您的資產變化</small>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

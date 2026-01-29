@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-lg border-0 mt-4" style="border-radius: 1rem;">
+            
+            <div class="card-header text-white text-center py-4" 
+                 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 1rem 1rem 0 0;">
+                <h4 class="mb-0 fw-bold"><i class="fas fa-edit me-2"></i>{{ title }}</h4>
+            </div>
+            
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if type == 'asset' %}
+                    <div id="estate-block" style="display: none;" class="p-3 bg-light rounded mb-3 border">
+                        <h6 class="text-primary fw-bold"><i class="fas fa-building me-1"></i> 房產估價參數</h6>
+                        <div class="alert alert-info py-2 small mb-3">
+                            <i class="fas fa-info-circle me-1"></i> 
+                            若要修改市值，請調整坪數或單價，系統會自動重算。
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                        {{ field|as_crispy_field }}
+                    {% endfor %}
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg shadow-sm" style="border-radius: 50rem;">
+                            <i class="fas fa-save me-1"></i> 儲存變更
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-center py-3 bg-light border-0" style="border-radius: 0 0 1rem 1rem;">
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-times me-1"></i> 取消並返回
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // === 通用邏輯 ===
+        
+        // === 資產/房產 編輯邏輯 ===
+        const assetTypeSelect = document.querySelector('#id_asset_type');
+        const estateBlock = document.getElementById('estate-block');
+        
+        if (assetTypeSelect && estateBlock) {
+            // 1. 把房產欄位搬家到專屬區塊 (視覺優化)
+            const fieldsToMove = ['div_id_location', 'div_id_area', 'div_id_price_per_ping', 'div_id_cost'];
+            fieldsToMove.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) estateBlock.appendChild(el);
+            });
+
+            // 2. 切換顯示
+            function toggleAssetType() {
+                const type = assetTypeSelect.value;
+                const amountField = document.querySelector('#id_amount');
+                
+                if (type === 'ESTATE') {
+                    estateBlock.style.display = 'block';
+                    if(amountField) {
+                        amountField.readOnly = true;
+                        amountField.placeholder = "由系統自動計算";
+                    }
+                } else {
+                    estateBlock.style.display = 'none';
+                    if(amountField) {
+                        amountField.readOnly = false;
+                    }
+                }
+            }
+            
+            assetTypeSelect.addEventListener('change', toggleAssetType);
+            toggleAssetType(); // 初始化執行
+
+            // 3. 綁定計算
+            const loc = document.getElementById('id_location');
+            if(loc) {
+                loc.addEventListener('change', function() {
+                    const val = this.value;
+                    if(val) {
+                        fetch(`/api/get_estate_price/?location=${val}`)
+                            .then(res => res.json())
+                            .then(data => {
+                                document.getElementById('id_price_per_ping').value = data.price_per_ping;
+                                calcEstateValue();
+                            });
+                    }
+                });
+            }
+
+            const inputs = ['id_area', 'id_price_per_ping'];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.addEventListener('input', calcEstateValue);
+            });
+        }
+
+        function calcEstateValue() {
+            const area = parseFloat(document.getElementById('id_area').value) || 0;
+            const price = parseFloat(document.getElementById('id_price_per_ping').value) || 0;
+            // 總市值 (元) = 坪數 * 單價(萬) * 10000
+            const total = area * price * 10000;
+            document.getElementById('id_amount').value = total;
+        }
+
+        // === 股票/交易 編輯邏輯 ===
+        const symbolInput = document.getElementById('id_symbol');
+        if (symbolInput) {
+            symbolInput.addEventListener('blur', function() {
+               const symbol = this.value.trim();
+               const priceField = document.getElementById('id_price');
+               
+               // 只有當價格是空的，或者使用者想重新查詢時才觸發 (編輯模式通常已有價格，這裡做輔助)
+               if (symbol && priceField) {
+                   // 這裡不強制覆蓋，只做 console log 或提示，避免使用者只是改日期卻被蓋掉價格
+                   console.log("Symbol changed, ready to fetch price if needed.");
+               }
+            });
+        }
+    });
+</script>
+{% endblock %}

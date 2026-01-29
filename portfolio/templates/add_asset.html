@@ -1,0 +1,480 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-lg border-0 mt-4" style="border-radius: 1rem;">
+            
+            <div class="card-header text-white text-center py-4" 
+                 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 1rem 1rem 0 0;">
+                <h4 class="mb-0 fw-bold"><i class="fas fa-pen-fancy me-2"></i>紀錄財務變動</h4>
+            </div>
+            
+            <div class="card-body p-4">
+                <ul class="nav nav-pills nav-fill mb-4" id="pills-tab" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active fw-bold shadow-sm" id="pills-stock-tab" data-bs-toggle="pill" data-bs-target="#pills-stock" type="button" style="border-radius: 50rem;">
+                            <i class="fas fa-chart-line me-1"></i> 記股票
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold shadow-sm" id="pills-asset-tab" data-bs-toggle="pill" data-bs-target="#pills-asset" type="button" style="border-radius: 50rem; margin: 0 5px;">
+                            <i class="fas fa-coins me-1"></i> 記資產
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold text-danger shadow-sm" id="pills-liability-tab" data-bs-toggle="pill" data-bs-target="#pills-liability" type="button" style="border-radius: 50rem;">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> 記負債
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="pills-tabContent">
+                    
+                    <div class="tab-pane fade show active" id="pills-stock">
+                        
+                        <div class="d-flex justify-content-center mb-4">
+                            <div class="btn-group" role="group">
+                                <input type="radio" class="btn-check" name="stockmode" id="mode-transaction" autocomplete="off" checked onchange="toggleStockMode()">
+                                <label class="btn btn-outline-primary" for="mode-transaction">
+                                    <i class="fas fa-exchange-alt me-1"></i> 記交易
+                                </label>
+                              
+                                <input type="radio" class="btn-check" name="stockmode" id="mode-position" autocomplete="off" onchange="toggleStockMode()">
+                                <label class="btn btn-outline-primary" for="mode-position">
+                                    <i class="fas fa-box-open me-1"></i> 記庫存
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="form-transaction-block">
+                            <form method="post">
+                                {% csrf_token %}
+                                <div class="alert border-0 text-primary small mb-3" style="background-color: #e3f2fd;">
+                                    <i class="fas fa-info-circle me-1"></i> 
+                                    適合紀錄：剛發生的買賣，需要輸入交易日期。
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold d-block">市場選擇</label>
+                                    <div class="btn-group w-100" role="group">
+                                        {% for radio in stock_form.market %}
+                                            {{ radio.tag }}
+                                            <label class="btn btn-outline-secondary" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                {{ stock_form.symbol|as_crispy_field }}
+                                
+                                {{ stock_form.note|as_crispy_field }}
+                                
+                                <div class="row">
+                                    <div class="col-6">{{ stock_form.action|as_crispy_field }}</div>
+                                    <div class="col-6">{{ stock_form.date|as_crispy_field }}</div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-6">{{ stock_form.quantity|as_crispy_field }}</div>
+                                    <div class="col-6">{{ stock_form.price|as_crispy_field }}</div>
+                                </div>
+
+                                <div class="row" id="tx-rate-row" style="display: none;">
+                                    <div class="col-12">
+                                        {{ stock_form.exchange_rate|as_crispy_field }}
+                                        <div class="form-text text-muted">美股請確認當下匯率，台股預設為 1.0</div>
+                                    </div>
+                                </div>
+
+                                {{ stock_form.fees|as_crispy_field }}
+
+                                <div class="d-grid mt-4">
+                                    <button type="submit" name="stock_submit" class="btn btn-primary btn-lg shadow-sm" style="border-radius: 50rem;">
+                                        <i class="fas fa-save me-1"></i> 儲存交易
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div id="form-position-block" style="display: none;">
+                            <form method="post">
+                                {% csrf_token %}
+                                <div class="alert border-0 text-warning small mb-3" style="background-color: #fff3cd; color: #856404;">
+                                    <i class="fas fa-lightbulb me-1"></i> 
+                                    適合紀錄：既有的持股。日期自動設為今天。
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold d-block">市場選擇</label>
+                                    <div class="btn-group w-100" role="group">
+                                        {% for radio in position_form.market %}
+                                            {{ radio.tag }}
+                                            <label class="btn btn-outline-secondary" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                {{ position_form.symbol|as_crispy_field }}
+                                
+                                {{ position_form.note|as_crispy_field }}
+
+                                {{ position_form.quantity|as_crispy_field }}
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold d-block">成本輸入方式</label>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <input type="radio" class="btn-check" name="cost_type" id="cost-unit" autocomplete="off" checked onchange="toggleCostInput()">
+                                        <label class="btn btn-outline-secondary" for="cost-unit">輸入單股成本 (原幣)</label>
+
+                                        <input type="radio" class="btn-check" name="cost_type" id="cost-total" autocomplete="off" onchange="toggleCostInput()">
+                                        <label class="btn btn-outline-secondary" for="cost-total">輸入總成本 (原幣)</label>
+                                    </div>
+                                </div>
+
+                                <div id="input-unit-price-block">
+                                    {{ position_form.avg_price|as_crispy_field }}
+                                </div>
+
+                                <div id="input-total-cost-block" style="display: none;">
+                                    {{ position_form.total_cost|as_crispy_field }}
+                                    <div class="form-text text-muted">
+                                        系統將自動計算：單價 = 總成本 ÷ 股數
+                                    </div>
+                                </div>
+                                
+                                <div id="pos-rate-row" style="display: none;">
+                                    {{ position_form.exchange_rate|as_crispy_field }}
+                                </div>
+
+                                <div class="d-grid mt-4">
+                                    <button type="submit" name="position_submit" class="btn btn-warning btn-lg shadow-sm text-white" style="border-radius: 50rem;">
+                                        <i class="fas fa-save me-1"></i> 建立庫存
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                    </div>
+
+                    <div class="tab-pane fade" id="pills-asset">
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <div class="mb-3">
+                                {{ asset_form.asset_type|as_crispy_field }}
+                            </div>
+                            
+                            <div class="mb-3">
+                                {{ asset_form.name|as_crispy_field }}
+                            </div>
+
+                            <div id="currency-block" class="p-3 bg-light rounded mb-3 border">
+                                <div class="row">
+                                    <div class="col-5">
+                                        {{ asset_form.currency|as_crispy_field }}
+                                    </div>
+                                    <div class="col-7">
+                                        {{ asset_form.original_amount|as_crispy_field }}
+                                    </div>
+                                </div>
+                                <div id="rate-info" style="display: none;" class="text-end text-muted small mb-2">
+                                    參考匯率: <span id="current-rate" class="fw-bold text-primary">--</span> TWD
+                                </div>
+                            </div>
+
+                            <div id="estate-block" style="display: none;" class="p-3 bg-light rounded mb-3 border">
+                                <h6 class="text-primary fw-bold"><i class="fas fa-building me-1"></i> 房產估價</h6>
+                                <div class="row">
+                                    <div class="col-6">
+                                        {{ asset_form.location|as_crispy_field }}
+                                    </div>
+                                    <div class="col-6">
+                                        {{ asset_form.price_per_ping|as_crispy_field }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        {{ asset_form.area|as_crispy_field }}
+                                    </div>
+                                    <div class="col-6">
+                                        {{ asset_form.cost|as_crispy_field }}
+                                    </div>
+                                </div>
+                                <div class="alert alert-info py-2 small">
+                                    預估獲利：<span id="estate-profit" class="fw-bold">0</span> 萬元
+                                </div>
+                            </div>
+
+                            {{ asset_form.amount|as_crispy_field }}
+                            
+                            <div class="d-grid mt-4">
+                                <button type="submit" name="asset_submit" class="btn btn-success btn-lg shadow-sm" style="border-radius: 50rem;">
+                                    <i class="fas fa-save me-1"></i> 儲存資產
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade" id="pills-liability">
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="alert border-0 text-danger small mb-3" style="background-color: #ffebee;">
+                                <i class="fas fa-exclamation-circle me-1"></i> 
+                                適合紀錄：房屋貸款、信用貸款、車貸、信用卡費等。
+                            </div>
+                            {{ liability_form|crispy }}
+                            <div class="d-grid mt-4">
+                                <button type="submit" name="liability_submit" class="btn btn-danger btn-lg shadow-sm" style="border-radius: 50rem;">
+                                    <i class="fas fa-save me-1"></i> 儲存負債
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div class="card-footer text-center py-3 bg-light border-0" style="border-radius: 0 0 1rem 1rem;">
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-arrow-left me-1"></i> 回到戰情室
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === 通用變數 ===
+    let currentExchangeRate = 1.0;
+
+    // 1. 切換 [記交易] vs [記庫存]
+    function toggleStockMode() {
+        const isTxMode = document.getElementById('mode-transaction').checked;
+        const txBlock = document.getElementById('form-transaction-block');
+        const posBlock = document.getElementById('form-position-block');
+        if (isTxMode) {
+            txBlock.style.display = 'block';
+            posBlock.style.display = 'none';
+        } else {
+            txBlock.style.display = 'none';
+            posBlock.style.display = 'block';
+        }
+    }
+
+    // 2. 切換 [輸入單價] vs [輸入總價]
+    // ✨ 修正：切換時清空另一個欄位，防止後端誤判，並使用模糊搜尋支援 prefix
+    function toggleCostInput() {
+        const isUnitMode = document.getElementById('cost-unit').checked;
+        const unitBlock = document.getElementById('input-unit-price-block');
+        const totalBlock = document.getElementById('input-total-cost-block');
+        
+        // 使用 name$="..." 抓取輸入框 (相容 prefix)
+        const unitInput = document.querySelector('input[name$="avg_price"]'); 
+        const totalInput = document.querySelector('input[name$="total_cost"]');
+
+        if (isUnitMode) {
+            unitBlock.style.display = 'block';
+            totalBlock.style.display = 'none';
+            if(totalInput) totalInput.value = ''; // 清空總成本
+        } else {
+            unitBlock.style.display = 'none';
+            totalBlock.style.display = 'block';
+            if(unitInput) unitInput.value = ''; // 清空單價
+        }
+    }
+
+    // 3. 切換 [資產類型]
+    function toggleAssetType() {
+        const type = document.querySelector('#id_asset_type').value;
+        const estateBlock = document.getElementById('estate-block');
+        const currencyBlock = document.getElementById('currency-block');
+        const amountField = document.querySelector('#id_amount');
+        const nameField = document.querySelector('#id_name'); 
+
+        if (type === 'CASH') nameField.placeholder = "例如：美金定存、Richart帳戶";
+        else if (type === 'BOND') nameField.placeholder = "例如：美國公債 20年期、公司債";
+        else if (type === 'ESTATE') nameField.placeholder = "例如：內湖自住屋、大安出租套房";
+        else if (type === 'CRYPTO') nameField.placeholder = "例如：Binance 錢包、Metamask";
+        else nameField.placeholder = "例如：勞力士、黃金存摺";
+
+        if (type === 'ESTATE') {
+            estateBlock.style.display = 'block';
+            currencyBlock.style.display = 'none';
+            amountField.readOnly = true; 
+            amountField.placeholder = "輸入坪數與單價後自動計算";
+        } else {
+            estateBlock.style.display = 'none';
+            currencyBlock.style.display = 'block';
+            amountField.readOnly = true; 
+            amountField.placeholder = "自動計算 (原幣 x 匯率)";
+        }
+    }
+
+    // 4. 匯率計算
+    function fetchExchangeRate() {
+        const currency = document.getElementById('id_currency').value;
+        const rateInfo = document.getElementById('rate-info');
+        const rateSpan = document.getElementById('current-rate');
+
+        if (currency === 'TWD') {
+            currentExchangeRate = 1.0;
+            rateInfo.style.display = 'none';
+            calcTotalAmount();
+        } else {
+            rateInfo.style.display = 'block';
+            rateSpan.innerText = "查詢中...";
+            fetch(`/api/get_currency_rate/?currency=${currency}`)
+                .then(res => res.json())
+                .then(data => {
+                    currentExchangeRate = data.rate;
+                    rateSpan.innerText = currentExchangeRate.toFixed(2);
+                    calcTotalAmount();
+                });
+        }
+    }
+
+    function calcTotalAmount() {
+        const original = parseFloat(document.getElementById('id_original_amount').value) || 0;
+        const totalTWD = original * currentExchangeRate;
+        document.getElementById('id_amount').value = Math.round(totalTWD);
+    }
+
+    // 5. 房產計算
+    function fetchEstatePrice() {
+        const location = this.value;
+        if(location) {
+            fetch(`/api/get_estate_price/?location=${location}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('id_price_per_ping').value = data.price_per_ping;
+                    calcEstateValue();
+                });
+        }
+    }
+
+    function calcEstateValue() {
+        const area = parseFloat(document.getElementById('id_area').value) || 0;
+        const pricePerPing = parseFloat(document.getElementById('id_price_per_ping').value) || 0;
+        const cost = parseFloat(document.getElementById('id_cost').value) || 0;
+        const totalValueYuan = area * pricePerPing * 10000; 
+        
+        document.getElementById('id_amount').value = totalValueYuan;
+
+        const profitWan = (area * pricePerPing) - cost; 
+        const profitSpan = document.getElementById('estate-profit');
+        profitSpan.innerText = profitWan.toFixed(1);
+        
+        if (profitWan >= 0) profitSpan.className = "fw-bold text-danger"; 
+        else profitSpan.className = "fw-bold text-success"; 
+    }
+
+    // 6. 切換 [台股/美股] -> 控制匯率欄位顯示
+    // ✨ 修正：使用 closest 和 name$="..." 支援 prefix
+    function toggleStockMarket(radio) {
+        const form = radio.closest('form');
+        const isUS = radio.value === 'US';
+        
+        let rateRow;
+        if (form.parentElement.id === 'form-transaction-block') {
+            rateRow = document.getElementById('tx-rate-row');
+        } else {
+            rateRow = document.getElementById('pos-rate-row');
+        }
+        
+        const rateInput = form.querySelector('input[name$="exchange_rate"]');
+        
+        if (isUS) {
+            rateRow.style.display = 'block'; 
+            fetch('/api/get_currency_rate/?currency=USD')
+                .then(res => res.json())
+                .then(data => {
+                    if(data.rate) rateInput.value = data.rate.toFixed(2);
+                });
+        } else {
+            rateRow.style.display = 'none'; 
+            rateInput.value = 1.0;
+        }
+    }
+
+    // 7. 股票自動抓價
+    // ✨ 修正：使用 name$="symbol" 綁定所有代號欄位 (支援 prefix)
+    function bindAutoStockPrice() {
+        const allSymbolInputs = document.querySelectorAll('input[name$="symbol"]');
+        
+        allSymbolInputs.forEach(input => {
+            input.addEventListener('blur', function() {
+                const symbol = this.value.trim();
+                const form = this.closest('form');
+                
+                let priceField = form.querySelector('input[name$="price"]'); 
+                if (!priceField) priceField = form.querySelector('input[name$="avg_price"]');
+                
+                const rateField = form.querySelector('input[name$="exchange_rate"]');
+                const dateField = form.querySelector('input[name$="date"]');
+                
+                const marketRadios = form.querySelectorAll('input[name$="market"]');
+                let market = 'TW';
+                marketRadios.forEach(r => { if(r.checked) market = r.value; });
+                
+                const date = dateField ? dateField.value : '';
+
+                if (symbol && priceField) {
+                    priceField.placeholder = "查詢中...";
+                    
+                    let url = `/api/get_price/?symbol=${symbol}`;
+                    if (date) url += `&date=${date}`;
+                    
+                    fetch(url)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.price) {
+                                priceField.value = parseFloat(data.price).toFixed(2);
+                            } else {
+                                priceField.placeholder = "查無資料";
+                            }
+                        });
+
+                    if (market === 'US' && rateField) {
+                        fetch('/api/get_currency_rate/?currency=USD')
+                            .then(res => res.json())
+                            .then(data => {
+                                if(data.rate) rateField.value = data.rate.toFixed(2);
+                            });
+                    }
+                }
+            });
+        });
+    }
+
+    // === 初始化 ===
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tab = urlParams.get('tab');
+        if (tab === 'stock') document.querySelector('#pills-stock-tab').click();
+        else if (tab === 'asset') document.querySelector('#pills-asset-tab').click();
+        else if (tab === 'liability') document.querySelector('#pills-liability-tab').click();
+
+        const assetTypeSelect = document.querySelector('#id_asset_type');
+        if(assetTypeSelect) {
+            assetTypeSelect.addEventListener('change', toggleAssetType);
+            toggleAssetType(); 
+        }
+        
+        document.getElementById('id_currency').addEventListener('change', fetchExchangeRate);
+        document.getElementById('id_original_amount').addEventListener('input', calcTotalAmount);
+
+        document.getElementById('id_location').addEventListener('change', fetchEstatePrice);
+        document.getElementById('id_area').addEventListener('input', calcEstateValue);
+        document.getElementById('id_price_per_ping').addEventListener('input', calcEstateValue);
+        document.getElementById('id_cost').addEventListener('input', calcEstateValue);
+
+        bindAutoStockPrice();
+        
+        const allMarketRadios = document.querySelectorAll('input[name$="market"]');
+        allMarketRadios.forEach(r => {
+            if(r.checked) toggleStockMarket(r);
+        });
+    });
+</script>
+{% endblock %}

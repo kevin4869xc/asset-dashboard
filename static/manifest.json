@@ -1,0 +1,17 @@
+{
+    "name": "個人資產管理儀表板",
+    "short_name": "資產管理",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#f8f9fa",
+    "theme_color": "#4e73df",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "/static/app_icon.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
